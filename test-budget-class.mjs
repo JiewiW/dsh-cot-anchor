@@ -72,12 +72,6 @@ function mount(home, persistedOverrides) {
 		webServer,
 		on(event, handler) { listeners.push({ event, handler }); return () => {}; },
 		effect() { return () => {}; },
-		inject(services, callback) {
-			if (services.includes("systemPrompt")) {
-				callback({ effect() { return () => {}; }, systemPrompt: { context() { return () => {}; } } });
-			}
-			return () => {};
-		},
 		get(key) { return key === "webServer" ? webServer : undefined; },
 		logger: { info() {}, warn() {}, error() {} }
 	};

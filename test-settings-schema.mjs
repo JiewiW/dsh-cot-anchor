@@ -18,9 +18,14 @@
  *               D7 numberRun* ×5。
  *   同期增量 1 键 = e2f2926 同期落地的 P1-10 锚点门控 anchorInjectionMode
  *               （非报告 §6 任务项，与 learned 组同为计划外增量，单列可清点）。
+ *               v0.2.3 起该键退役，移出在册基线。
  *   FIX-09 增量 1 键 = enableExecDisciplineBlock（纪律块随锚点注入的独立
  *               开关，默认开；登记在 FIX-04 裁决后的同一份明细上）。
- *   52 + 7 + 1 + 1 = 61。
+ *               v0.4.7 随命令执行纪律段彻底移除，不再计入。
+ *   v0.2.3 之后新增 7 键 = enableExternalSoftCut、enableOverLongCoT /
+ *               overLongCoTThreshold、ngramPhraseMin / ngramMinCount /
+ *               ngramCoverageRatio、softCutGapThreshold。
+ *   51 + 7 + 7 = 65（在册键；enableToolInject 由 enableExternalSoftCut 取代退役）。
  *
  *  D8：SETTINGS_SCHEMA 键集合与下方明细逐键相等（双向：不多、不少、不重）；
  *      每个 schema 键都在 DEFAULT_SETTINGS 中（与 test-apply-smoke 同口径）。
@@ -86,17 +91,25 @@ const REPORT_NEW_KEYS_D3_D5_D7 = [
 	"numberRunMinTextChars", "numberRunMinChars", "numberRunMaxGap", // D7 ×5
 	"numberRunMinDigitRatio", "numberRunMinIncreaseRatio",
 ];
-// 同期增量 1 键（e2f2926 同期 P1-10；非报告 §6 任务项，单列可清点）。
-const SAME_WINDOW_EXTRA_KEYS = ["anchorInjectionMode"];
-// FIX-09 增量 1 键：纪律块独立开关（默认开），登记在 FIX-04 同一份明细上。
-const FIX09_KEYS = ["enableExecDisciplineBlock"];
+// v0.2.3 之后新增的 7 键（外部软切 + 过长 CoT + ngram 判定 + 软切间隙）。
+const LATER_KEYS = [
+	"enableExternalSoftCut",  // 外部插件请求软切
+	"enableOverLongCoT", "overLongCoTThreshold",  // 过长 CoT 软切
+	"ngramPhraseMin", "ngramMinCount", "ngramCoverageRatio",  // ngram 判定
+	"softCutGapThreshold",  // 软切最小间隙
+];
+// enableToolInject 在 v0.2.3 起由 enableExternalSoftCut 取代；anchorInjectionMode
+// 已退役。二者均从在册基线中剔除。
+const RETIRED_FROM_BASELINE = ["enableToolInject", "anchorInjectionMode"];
 
-const EXPECTED_KEYS = [...BASELINE_KEYS_V016, ...REPORT_NEW_KEYS_D3_D5_D7, ...SAME_WINDOW_EXTRA_KEYS, ...FIX09_KEYS];
-check("FIX-04/FIX-09 明细自身无重复键", new Set(EXPECTED_KEYS).size === EXPECTED_KEYS.length, `${new Set(EXPECTED_KEYS).size}/${EXPECTED_KEYS.length}`);
-check("FIX-04/FIX-09 明细计数 52 基线 + 7 报告新增 + 1 同期 + 1 FIX-09 = 61",
-	BASELINE_KEYS_V016.length === 52 && REPORT_NEW_KEYS_D3_D5_D7.length === 7
-	&& SAME_WINDOW_EXTRA_KEYS.length === 1 && FIX09_KEYS.length === 1 && EXPECTED_KEYS.length === 61,
-	`${BASELINE_KEYS_V016.length}+${REPORT_NEW_KEYS_D3_D5_D7.length}+${SAME_WINDOW_EXTRA_KEYS.length}+${FIX09_KEYS.length}=${EXPECTED_KEYS.length}`);
+const ACTIVE_BASELINE_KEYS = BASELINE_KEYS_V016.filter((k) => !RETIRED_FROM_BASELINE.includes(k));
+
+const EXPECTED_KEYS = [...ACTIVE_BASELINE_KEYS, ...REPORT_NEW_KEYS_D3_D5_D7, ...LATER_KEYS];
+check("明细自身无重复键", new Set(EXPECTED_KEYS).size === EXPECTED_KEYS.length, `${new Set(EXPECTED_KEYS).size}/${EXPECTED_KEYS.length}`);
+check("明细计数 51 在册基线 + 7 报告新增 + 7 后续增量 = 65",
+	ACTIVE_BASELINE_KEYS.length === 51 && REPORT_NEW_KEYS_D3_D5_D7.length === 7
+	&& LATER_KEYS.length === 7 && EXPECTED_KEYS.length === 65,
+	`${ACTIVE_BASELINE_KEYS.length}+${REPORT_NEW_KEYS_D3_D5_D7.length}+${LATER_KEYS.length}=${EXPECTED_KEYS.length}`);
 
 // --- D8：控件集合与明细逐键相等（双向） ---------------------------------------
 const actualKeys = SETTINGS_SCHEMA.map((e) => e.key);
@@ -105,7 +118,7 @@ const missingFromSchema = EXPECTED_KEYS.filter((k) => !actualKeys.includes(k));
 const unexpectedInSchema = actualKeys.filter((k) => !EXPECTED_KEYS.includes(k));
 check("D8 明细中的键全部在 schema（不缺）", missingFromSchema.length === 0, missingFromSchema.join(","));
 check("D8 schema 中无明细之外的键（不多）", unexpectedInSchema.length === 0, unexpectedInSchema.join(","));
-check("D8 schema 总数与明细一致（61）", SETTINGS_SCHEMA.length === EXPECTED_KEYS.length, `${SETTINGS_SCHEMA.length} vs ${EXPECTED_KEYS.length}`);
+check("D8 schema 总数与明细一致（65）", SETTINGS_SCHEMA.length === EXPECTED_KEYS.length, `${SETTINGS_SCHEMA.length} vs ${EXPECTED_KEYS.length}`);
 check("D8 每个 schema 键都在 DEFAULT_SETTINGS", actualKeys.every((k) => k in DEFAULT_SETTINGS), actualKeys.filter((k) => !(k in DEFAULT_SETTINGS)).join(","));
 const groups = [...new Set(SETTINGS_SCHEMA.map((e) => e.group))];
 check("D8 分组 ≥ 10（原 10 + 数字流参数）", groups.length >= 10, groups.join(" / "));
@@ -152,6 +165,6 @@ check("D7 运行时五键与默认一致（clampNumber 不抬升比值）",
 	runtime.numberRunMinDigitRatio === 0.5 && runtime.numberRunMinIncreaseRatio === 0.55,
 	`${runtime.numberRunMinDigitRatio}/${runtime.numberRunMinIncreaseRatio}`);
 
-if (failed === 0) console.log("\n全部 schema/设置完整性断言通过（FIX-04 分支① + FIX-09，61 键逐键明细）");
+if (failed === 0) console.log("\n全部 schema/设置完整性断言通过（FIX-04 分支① + v0.2.3 后增量，65 键逐键明细）");
 else console.log(`\n存在 ${failed} 条断言失败`);
 process.exit(failed === 0 ? 0 : 1);

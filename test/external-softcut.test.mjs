@@ -85,15 +85,6 @@ function mockCtx(collector) {
 		on(event, handler) { collector.listeners.push({ event, handler }); return () => {}; },
 		emit(eventName, payload) { collector.emitted.push({ eventName, payload }); },
 		effect(fn) { const d = fn(); return typeof d === "function" ? d : () => {}; },
-		inject(services, callback) {
-			if (services.includes("systemPrompt")) {
-				callback({
-					effect(fn) { const d = fn(); return typeof d === "function" ? d : () => {}; },
-					systemPrompt: { context() { return () => {}; } }
-				});
-			}
-			return () => {};
-		},
 		get(key) { return key === "webServer" ? webServer : undefined; },
 		provide(name, service) { collector.services[name] = service; },
 		logger: { info() {}, warn() {}, error() {} }

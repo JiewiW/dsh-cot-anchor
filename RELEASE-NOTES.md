@@ -28,6 +28,52 @@
 无设置项变化、无对外接口变化。行为变化仅限 action-churn 判定：普通技术文本中的
 「看看 / 查 / 探」不再计入行动提议空转。
 
+## v0.4.8 — 移除「命令执行纪律块」注入（AGENTS.md 节选）
+
+### 背景
+
+插件自 v0.2.1 起把一段「命令执行纪律」文本（源自 `~/.dsh/AGENTS.md` 第 0 节，
+八条盲等禁令）注册为运行时上下文快照的固定段，`name = "dsh:cot-anchor-exec-discipline"`、
+`order = 20000`，每轮随系统提示词注入一次。这段文本与插件的核心能力（思考锚点提取、
+空转识别、软切）无任何耦合，属于把用户本机规则外置进通用插件，跨机器语义不自洽，
+且每轮固定占用上下文。本版本将其彻底移除。
+
+### 变更
+
+1. **删除常量 `EXEC_DISCIPLINE_TEXT` 与 `EXEC_DISCIPLINE_CONTEXT_ORDER`**（`lib/index.js`）。
+2. **删除 `apply()` 内的 `ctx.inject(["systemPrompt"], …)` 注册块**，插件不再注册任何
+   `systemPrompt.context` 段。
+3. **删除 `inject` 声明中的 `systemPrompt`**，现为 `const inject = ["webServer"]`。
+4. **删除设置项 `enableExecDisciplineBlock`**（「随锚点注入命令执行纪律块」），
+   `SETTINGS_SCHEMA` 由 66 项降至 65 项。已落盘的旧设置文件若仍含该键，
+   `applyRuntimeSettings` 的已知键过滤会静默丢弃，不报错、不影响启动。
+5. **删除测试 `test-discipline-switch.mjs`**（该文件整体只为纪律段开关而存在）；
+   `test-apply-smoke.mjs` 改为断言 apply 期间不注册任何上下文段；
+   `test-settings-schema.mjs` 的在册明细剔除该键并补齐此前遗漏的 7 个后续新增键。
+
+### 验证
+
+- `node --check lib/index.js` 通过。
+- `test-apply-smoke.mjs` 全部断言通过（含「apply 期间未注册任何运行时上下文段」）。
+- `test-settings-schema.mjs` 全部断言通过（65 键逐键明细与 schema 双向相等）。
+- 全仓 31 个测试脚本逐个运行；`test-budget-class` / `test-kernel-budget` /
+  `test-softcut-budget` / `test-prestep-reflow` / `test/external-softcut` 五个文件失败，
+  经 `git stash` 前后对比确认失败原因与失败条数完全一致（内核软切补丁为旧版
+  `decideSoftCutBudget` 而测试期望新版 `createSoftCutBudget`；`external-softcut`
+  引用本机不存在的 `dsh-derive-watcher/lib/stall.js`），属既有环境前置，非本次改动引入。
+
+### 兼容性
+
+无对外接口变化（推理锚点仍以 `user` 消息注入，`cotAnchor.requestSoftCut` 服务不变）。
+**行为变化**：不再向上下文注入命令执行纪律段，每轮系统提示词少一段固定文本。
+设置页「锚点内容」分组少一个开关。旧设置文件中的 `enableExecDisciplineBlock` 被忽略。
+
+### 安装
+
+```bash
+dsh plugin --profile <你的profile> add github:JiewiW/dsh-cot-anchor#v0.4.8
+```
+
 ## v0.4.6 — churn 判定修复：shadow 语义归位，误杀率从 57% 降到 0.1%
 
 ### 背景

@@ -11,7 +11,7 @@ DeepSeek Harness（DSH）插件。识别生成过程中的空转信号——原�
 ## 快速开始
 
 ```sh
-dsh plugin --profile <你的profile> add github:JiewiW/dsh-cot-anchor#v0.4.6
+dsh plugin --profile <你的profile> add github:JiewiW/dsh-cot-anchor#v0.4.8
 ```
 
 重启实例后，设置页出现「COT 锚点」标签即生效。软切依赖内核支持，见[兼容性](#兼容性)。

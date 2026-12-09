@@ -85,12 +85,6 @@ const ctx = {
 	on(event, handler) { listeners.push({ event, handler }); return () => {}; },
 	emit() {},
 	effect(fn) { const d = fn(); return typeof d === "function" ? d : () => {}; },
-	inject(services, callback) {
-		if (services.includes("systemPrompt")) {
-			callback({ effect() { return () => {}; }, systemPrompt: { context() { return () => {}; } } });
-		}
-		return () => {};
-	},
 	get(key) { return key === "webServer" ? webServer : undefined; },
 	provide() {},
 	logger: { info() {}, warn() {}, error() {} }
