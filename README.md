@@ -11,7 +11,7 @@ DeepSeek Harness（DSH）插件。识别生成过程中的空转信号——原�
 ## 快速开始
 
 ```sh
-dsh plugin --profile <你的profile> add github:JiewiW/dsh-cot-anchor#v0.4.8
+dsh plugin --profile <你的profile> add github:JiewiW/dsh-cot-anchor#v0.4.9
 ```
 
 重启实例后，设置页出现「COT 锚点」标签即生效。软切依赖内核支持，见[兼容性](#兼容性)。
@@ -50,7 +50,7 @@ node node_modules/dsh-cot-anchor/tools/apply-softcut-port.mjs           # 应用
 
 ## 开发
 
-仓库根目录所有 `test-*.mjs` 均为独立可执行脚本，无测试框架、无 `npm test`。逐个运行 `node test-*.mjs`，退出码 0 即通过。
+仓库根目录所有 `test-*.mjs` 均为独立可执行脚本，无测试框架、无 `npm test`。逐个运行 `node test-*.mjs`，退出码 0 即通过。`test/*.test.mjs` 使用 node:test，运行 `node --test test/*.test.mjs`。
 
 ## 许可
 

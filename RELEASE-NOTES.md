@@ -1,5 +1,27 @@
 # dsh-cot-anchor 发行说明
 
+## v0.4.9 — 锚点注入帧对齐 billion-context `source.form` 规范
+
+### 背景
+
+billion-context 的注入帧规范（`docs/form-spec.md`）只认 `all` / `latest` /
+`protected` 三个值，其余（含缺失）一律按 `protected` 兜底。本插件此前把锚点
+`source.form` 写成私有值 `"notice"`：运行时后果虽等同于 `protected`，但语义不
+显式，压缩面板也无法区分「没写」与「写了 protected」。
+
+### 修复
+
+- `buildAnchorContext()` 的 `source.form` 由 `"notice"` 改为 **`"protected"`**。
+  锚点是累积结论，压掉即永久丢失，`protected` 是准确声明而非保守。
+- `PLUGIN_SOURCE` 保持只承载身份（`kind` / `plugin`），不把注入语义混入内部
+  LLM refine/analyze 请求的 source。
+
+### 测试
+
+- 新增 `test/injection-form.test.mjs`（node:test）：锁定锚点 `source.form === "protected"`、
+  `PLUGIN_SOURCE` 不携带 `form`、全文件 `form` 字面量均在合法三值内。
+- `node --check lib/index.js` 通过；`node --test test/injection-form.test.mjs` 3/3 通过。
+
 ## v0.4.7 — action-churn 行动提议误触发治理：泛动词收窄
 
 ### 背景
