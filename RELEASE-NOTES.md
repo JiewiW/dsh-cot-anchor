@@ -1,5 +1,26 @@
 # dsh-cot-anchor 发行说明
 
+## v0.4.10 — 锚点注入帧改判为 all（当步 CoT 用途）
+
+### 背景
+
+v0.4.9 把锚点 `source.form` 从私有值 `"notice"` 改为 `"protected"`，按“累积结论”
+处理。实际职责边界是：锚点只服务于**当步 CoT**，用于抑制模型在该步做过度防御性
+验证/自我复查；**长线结论由 derive-watcher 的旅程注入负责**。当步结束后旧锚点
+不再参与后续决策，压掉零信息损失。
+
+### 修复
+
+- `buildAnchorContext()` 的 `source.form` 改为 **`"all"`**：不把当步临时锚点
+  变成不可压屏障；长线记忆交给 derive-watcher。
+- `PLUGIN_SOURCE` 继续只承载身份，不混入注入语义。
+
+### 测试
+
+- `test/injection-form.test.mjs` 锁定锚点 `source.form === "all"`、
+  `PLUGIN_SOURCE` 不携带 `form`、全文件 `form` 字面量合法。
+- `node --check lib/index.js` 与 `node --test test/injection-form.test.mjs` 通过。
+
 ## v0.4.9 — 锚点注入帧对齐 billion-context `source.form` 规范
 
 ### 背景

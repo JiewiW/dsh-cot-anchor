@@ -6,10 +6,11 @@ import { randomUUID as nodeRandomUUID } from "node:crypto";
 /**
  * billion-context 注入帧规范（docs/form-spec.md）契约测试。
  *
- * 锚点是累积结论：压掉即永久丢失，必须显式声明 form=protected；
- * 私有值（如早期的 "notice"）或缺失都只会被引擎兜底成 protected，
+ * 锚点只服务于当步 CoT（防止过度防御性验证），不是长线结论账本；
+ * 长线结论由 derive-watcher 负责，旧锚点压掉不影响后续决策，必须声明 form=all。
+ * 私有值（如早期的 "notice"）或缺失都只会被引擎兜底成 protected 屏障，
  * 语义不显式且无法在面板区分。本测试锁死：
- *   1) 锚点 source.form 恒为 protected；
+ *   1) 锚点 source.form 恒为 all；
  *   2) PLUGIN_SOURCE 只承载身份，不混入会话压缩语义；
  *   3) lib/index.js 内所有 form 字面量都在三值白名单内。
  *
@@ -32,9 +33,9 @@ globalThis.trace ??= {
 const factory = new Function(`${source}; return { buildAnchorContext, PLUGIN_SOURCE };`);
 const { buildAnchorContext, PLUGIN_SOURCE } = factory();
 
-test("锚点注入帧显式声明 form=protected，且保持 producer 身份", () => {
+test("锚点注入帧显式声明 form=all，且保持 producer 身份", () => {
 	const anchor = buildAnchorContext("结论 A → B", "cot-anchor: test");
-	assert.equal(anchor.source?.form, "protected");
+	assert.equal(anchor.source?.form, "all");
 	assert.equal(anchor.source?.kind, "plugin:dsh-cot-anchor");
 	assert.equal(anchor.source?.plugin, "dsh-cot-anchor");
 	assert.equal(anchor.source?.summary, "cot-anchor: test");
@@ -51,6 +52,6 @@ test("lib/index.js 内所有 form 字面量均在 all/latest/protected 白名单
 	const formValues = [...rawSource.matchAll(/\bform:\s*"([^"]+)"/g)].map((match) => match[1]);
 	assert.ok(formValues.length > 0, "至少声明一处 form");
 	assert.ok(formValues.every((value) => legal.has(value)), `非法 form：${formValues.join(", ")}`);
-	assert.ok(formValues.includes("protected"), "锚点必须声明 protected");
+	assert.ok(formValues.includes("all"), "锚点必须声明 all");
 	assert.ok(!formValues.includes("notice"), "不得再出现私有值 notice");
 });
