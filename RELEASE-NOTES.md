@@ -1,5 +1,11 @@
 # dsh-cot-anchor 发行说明
 
+## v0.4.11 — 同步插件更名 dsh-proactive-compaction
+
+### 变更
+
+- 全文把旧名 `billion-context` 更新为 `dsh-proactive-compaction`：发行说明、源码注释与测试断言同步，避免继续引用已更名插件。仅文档与注释变更，无功能改动。
+
 ## v0.4.10 — 锚点注入帧改判为 all（当步 CoT 用途）
 
 ### 背景
@@ -21,11 +27,11 @@ v0.4.9 把锚点 `source.form` 从私有值 `"notice"` 改为 `"protected"`，�
   `PLUGIN_SOURCE` 不携带 `form`、全文件 `form` 字面量合法。
 - `node --check lib/index.js` 与 `node --test test/injection-form.test.mjs` 通过。
 
-## v0.4.9 — 锚点注入帧对齐 billion-context `source.form` 规范
+## v0.4.9 — 锚点注入帧对齐 dsh-proactive-compaction `source.form` 规范
 
 ### 背景
 
-billion-context 的注入帧规范（`docs/form-spec.md`）只认 `all` / `latest` /
+dsh-proactive-compaction 的注入帧规范（`docs/form-spec.md`）只认 `all` / `latest` /
 `protected` 三个值，其余（含缺失）一律按 `protected` 兜底。本插件此前把锚点
 `source.form` 写成私有值 `"notice"`：运行时后果虽等同于 `protected`，但语义不
 显式，压缩面板也无法区分「没写」与「写了 protected」。

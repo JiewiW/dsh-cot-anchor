@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { randomUUID as nodeRandomUUID } from "node:crypto";
 
 /**
- * billion-context 注入帧规范（docs/form-spec.md）契约测试。
+ * dsh-proactive-compaction 注入帧规范（docs/form-spec.md）契约测试。
  *
  * 锚点只服务于当步 CoT（防止过度防御性验证），不是长线结论账本；
  * 长线结论由 derive-watcher 负责，旧锚点压掉不影响后续决策，必须声明 form=all。
